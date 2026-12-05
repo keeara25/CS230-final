@@ -2,12 +2,14 @@
 """
 CS 230 Final Project
 Developing an Interactive Data Explorer with an AI Coding Partner
-
 Keeara Valencia
 Section 6
+Title: Global Power Plants Data Explorer
+App URL: https://cs230-final-keearav.streamlit.app/
 Dataset: Global Power Plants (World Resources Institute)
 App Description: A web app to explore power plants across six countries, compare 
 clean energy to fossil fuels, check out top fuel shares, and map out big wind and solar farms.
+LLM Used: Gemini
 """
 
 import streamlit as st
@@ -81,16 +83,18 @@ q1_data = filtered_df.groupby(["country_long", "fuel_category"])["capacity_mw"].
 #fig, ax = plt.subplots()
 #q1_data.plot(kind="bar", ax=ax)
 
-def plot_grouped_barchart(data, title, ylabel, colors=["gray", "blue", "green"]):
+def plot_grouped_barchart(data, title, ylabel, xlabel="Country", colors=["gray", "blue", "green"], rot=0):
     fig, ax = plt.subplots(figsize=(10, 5))
     data.plot(kind="bar", ax=ax, color=colors, edgecolor="black")
     ax.set_title(title, fontsize=14, fontweight="bold", pad=15)
     ax.set_ylabel(ylabel, fontsize=12)
-    ax.set_xlabel("Country", fontsize=12)
-    plt.xticks(rotation=0)
+    ax.set_xlabel(xlabel, fontsize=12)
+    plt.xticks(rotation=rot)
     ax.grid(axis="y", linestyle="--", alpha=0.7)
     plt.tight_layout()
     return fig
+
+
 
 fig1 = plot_grouped_barchart(
     q1_data, 
@@ -127,6 +131,22 @@ if total_country_capacity > 0:
     
     summary_df = pd.DataFrame(summary_list)
     st.dataframe(summary_df.style.format({"Capacity (MW)": "{:,.1f}", "Share (%)": "{:.1f}%"}))
+
+
+    st.subheader(f"Average Plant Capacity by Fuel Type in {single_country}")
+    avg_fuel_size = country_df.groupby("primary_fuel")["capacity_mw"].mean().sort_values(ascending=False)
+    
+    #Reusing the reusable function here
+    fig2 = plot_grouped_barchart(
+    avg_fuel_size,
+    f"Average Plant Size by Fuel Type in {single_country} (MW)",
+    "Average Capacity (MW)",
+    xlabel="Primary Fuel Type",
+    colors=["skyblue"],
+    rot=45)
+    
+    st.pyplot(fig2)
+
 else:
     st.info(f"No capacity data available for {single_country}.")
 
@@ -179,7 +199,7 @@ if not map_df.empty:
         "style": {"backgroundColor": "steelblue", "color": "white"}}
 
     r = pdk.Deck(
-        map_style="mapbox://styles/mapbox/light-v9",
+        map_style="light",
         initial_view_state=view_state,
         layers=[layer],
         tooltip=tool_tip)
